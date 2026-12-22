@@ -1,0 +1,12 @@
+# Build output
+/build/
+
+# Qt and CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# IDE settings
+.vscode/

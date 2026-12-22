@@ -1,0 +1,15 @@
+
+#pragma once
+
+#include <QObject>
+#include <QString>
+
+class AppLauncher : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit AppLauncher(QObject *parent = nullptr);
+
+    Q_INVOKABLE bool launch(const QString &appName);
+};
