@@ -8,6 +8,19 @@ ApplicationWindow {
 
     property string selectedApp: "None"
 
+    function launchFromMenu(appName) {
+        const launched = appLauncher.launch(appName)
+        window.selectedApp = launched ? appName : appName + " failed to launch"
+    }
+    property var currentTime: new Date()
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: window.currentTime = new Date()
+    }
+
     visible: true
     width: 1200
     height: 750
@@ -17,19 +30,17 @@ ApplicationWindow {
     title: "Celestial Desktop"
     color: "#0B0F1A"
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#0B0F1A"
+    Image {
+    anchors.fill: parent
+    source: "qrc:/qt/qml/Celestial/qml/celestial-wallpaper.png"
+    fillMode: Image.PreserveAspectCrop
+}
 
-        Rectangle {
-            width: 500
-            height: 500
-            radius: 250
-            color: "#7B4FD6"
-            opacity: 0.10
-            anchors.centerIn: parent
-        }
-    }
+Rectangle {
+    anchors.fill: parent
+    color: "#0B0F1A"
+    opacity: 0.35
+}
 
     Rectangle {
         width: parent.width
@@ -50,10 +61,73 @@ ApplicationWindow {
                 font.pixelSize: 15
             }
 
-            Text {
+            Button {
+                id: applicationsButton
                 text: "Applications"
-                color: "#C8C5D8"
-                font.pixelSize: 13
+                Layout.preferredWidth: 112
+                Layout.preferredHeight: 30
+
+                onClicked: applicationsMenu.open()
+
+                background: Rectangle {
+                    radius: 7
+                    color: applicationsButton.down ? "#302C46" : "transparent"
+                }
+
+                contentItem: Text {
+                    text: applicationsButton.text
+                    color: "#C8C5D8"
+                    font.pixelSize: 13
+                    verticalAlignment: Text.AlignVCenter
+                    horizontalAlignment: Text.AlignHCenter
+                }
+
+                Menu {
+                    id: applicationsMenu
+                    y: applicationsButton.height
+                    width: 190
+
+                    background: Rectangle {
+                        implicitWidth: 190
+                        color: "#202033"
+                        border.color: "#514078"
+                        radius: 10
+                    }
+
+                    MenuItem {
+                        text: "File Manager"
+                        onTriggered: window.launchFromMenu("Files")
+                    }
+
+                    MenuItem {
+                        text: "Web Browser (Chrome)"
+                        onTriggered: window.launchFromMenu("Browser")
+                    }
+
+                    MenuItem {
+                        text: "Firefox"
+                        onTriggered: window.launchFromMenu("Firefox")
+                    }
+
+                    MenuItem {
+                        text: "Terminal"
+                        onTriggered: window.launchFromMenu("Terminal")
+                    }
+
+                    MenuItem {
+                        text: "System Settings"
+                        onTriggered: window.launchFromMenu("Settings")
+                    }
+
+                    MenuItem {
+                        text: "Activity Monitor"
+                        onTriggered: {
+                            activityMonitorWindow.show()
+                            activityMonitorWindow.raise()
+                            activityMonitorWindow.requestActivate()
+                        }
+                    }
+                }
             }
 
             Item { Layout.fillWidth: true }
@@ -71,41 +145,13 @@ ApplicationWindow {
             }
 
             Text {
-                text: Qt.formatDateTime(new Date(), "ddd, hh:mm")
+                text: Qt.formatDateTime(window.currentTime, "ddd, h:mm ap")
                 color: "#E8E6F5"
                 font.pixelSize: 13
             }
         }
     }
 
-    Column {
-        anchors.centerIn: parent
-        spacing: 12
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "Welcome to Celestial"
-            color: "#E8E6F5"
-            font.pixelSize: 34
-            font.bold: true
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "A desktop experience beyond the stars."
-            color: "#A9A6BD"
-            font.pixelSize: 15
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: window.selectedApp === "None"
-                  ? "Choose an application below"
-                  : window.selectedApp + " selected"
-            color: "#A78BFA"
-            font.pixelSize: 14
-        }
-    }
 
     Rectangle {
         width: 560
@@ -153,23 +199,51 @@ ApplicationWindow {
                         hoverEnabled: true
 
                         onClicked: {
-                            if (modelData.name === "Files" ||
-                                modelData.name === "Terminal") {
+                           if (modelData.name === "Settings") {
+                               settingsWindow.show()
+                           } else if (modelData.name === "Files" ||
+                                      modelData.name === "Terminal" ||
+                                      modelData.name === "Browser") {
 
-                                const launched = appLauncher.launch(modelData.name)
+                               const launched = appLauncher.launch(modelData.name)
 
-                                window.selectedApp = launched
-                                    ? modelData.name
-                                    : modelData.name + " failed to launch"
+                               window.selectedApp = launched
+                                   ? modelData.name
+                                   : modelData.name + " failed to launch"
                             } else {
                                 window.selectedApp = modelData.name
                             }
                         }
-                    
-                        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                     }
                 }
             }
         }
+    }
+
+    SettingsWindow {
+        id: settingsWindow
+        visible: false
+    }
+
+    ActivityMonitor {
+        id: activityMonitorWindow
+        visible: false
+        transientParent: window
     }
 }

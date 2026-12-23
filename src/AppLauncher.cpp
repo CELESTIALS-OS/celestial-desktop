@@ -16,8 +16,9 @@ bool AppLauncher::launch(const QString &appName)
     }
 
     static const QHash<QString, QString> applications = {
-        { "Terminal", "x-terminal-emulator" },
-        { "Files", "xdg-open" },
+        { "Terminal", "konsole" },
+        { "Files", "dolphin" },
+        { "Settings", "systemsettings" },
         { "Firefox", "firefox" },
         { "Google Chrome", "google-chrome" }
     };

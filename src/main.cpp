@@ -4,13 +4,17 @@
 #include <QCoreApplication>
 
 #include "AppLauncher.h"
+#include "SystemMonitor.h"
+#include "IconImageProvider.h"
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
 
     AppLauncher appLauncher;
+    SystemMonitor systemMonitor(&app);
     QQmlApplicationEngine engine;
+    engine.addImageProvider("icons", new IconImageProvider);
 
     QObject::connect(
         &engine,
@@ -25,6 +29,11 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(
         "appLauncher",
         &appLauncher
+    );
+
+    engine.rootContext()->setContextProperty(
+        "systemMonitor",
+        &systemMonitor
     );
 
     engine.loadFromModule("Celestial", "Main");
