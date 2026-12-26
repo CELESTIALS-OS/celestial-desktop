@@ -5,10 +5,11 @@ project(CelestialDesktop
     LANGUAGES CXX
 )
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Widgets WebEngineQuick)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(LIBNM REQUIRED IMPORTED_TARGET libnm)
+find_library(UTIL_LIBRARY util REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -26,6 +27,16 @@ qt_add_executable(celestial-desktop
     src/BluetoothManager.cpp
     src/BluetoothManager.h
     src/WifiManager.h
+    src/FileManager.cpp
+    src/FileManager.h
+    src/TerminalManager.cpp
+    src/TerminalManager.h
+    src/BrowserManager.cpp
+    src/BrowserManager.h
+    src/SystemUpdateManager.cpp
+    src/SystemUpdateManager.h
+    src/SecurityScanner.cpp
+    src/SecurityScanner.h
 )
 
 qt_add_qml_module(celestial-desktop
@@ -35,11 +46,15 @@ qt_add_qml_module(celestial-desktop
         qml/Main.qml
         qml/SettingsWindow.qml
         qml/ActivityMonitor.qml
-        qml/LockScreen.qml
         qml/SoftwareInstaller.qml
+        qml/FilesWindow.qml
+        qml/TerminalWindow.qml
+        qml/BrowserWindow.qml
+        qml/AppStoreWindow.qml
 
     RESOURCES
         qml/celestial-wallpaper.png
+        qml/celestial-wallpaper.svg
 )
 
 target_link_libraries(celestial-desktop
@@ -47,4 +62,7 @@ target_link_libraries(celestial-desktop
         Qt6::Quick
         Qt6::DBus
         PkgConfig::LIBNM
+        ${UTIL_LIBRARY}
+        Qt6::Widgets
+        Qt6::WebEngineQuick
 )

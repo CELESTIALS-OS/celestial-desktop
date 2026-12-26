@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
+import QtQuick.Controls.Basic as Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -219,7 +220,7 @@ Window {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                TextArea {
+                Basic.TextArea {
                     readOnly: true
                     text: packageInstaller.output
                     color: "#D9D4E8"

@@ -2,6 +2,7 @@
 
 #include <QFileInfo>
 #include <QStringList>
+#include <QVariantMap>
 
 PackageInstaller::PackageInstaller(QObject *parent)
     : QObject(parent)
@@ -16,6 +17,16 @@ bool PackageInstaller::busy() const
 QString PackageInstaller::output() const
 {
     return m_output;
+}
+
+QVariantList PackageInstaller::installedApplications() const
+{
+    return m_installedApplications;
+}
+
+QVariantList PackageInstaller::searchResults() const
+{
+    return m_searchResults;
 }
 
 bool PackageInstaller::validatePackage(
@@ -141,6 +152,202 @@ void PackageInstaller::appendOutput(const QString &text)
         m_output = m_output.right(40000);
 
     emit outputChanged();
+}
+
+void PackageInstaller::refreshInstalledApplications()
+{
+    QProcess process;
+    process.setProgram("/usr/bin/dpkg-query");
+    process.setArguments({
+        "-W",
+        "-f=${binary:Package}\\t${binary:Summary}\\t${Version}\\n"
+    });
+    process.start();
+
+    if (!process.waitForStarted(3000)
+        || !process.waitForFinished(10000)) {
+        emit installationFinished(
+            false,
+            "Could not read installed applications."
+        );
+        return;
+    }
+
+    m_installedApplications.clear();
+
+    const QString output =
+        QString::fromLocal8Bit(process.readAllStandardOutput());
+
+    for (const QString &line : output.split('\n', Qt::SkipEmptyParts)) {
+        const QStringList fields =
+            line.split('\t');
+
+        if (fields.isEmpty())
+            continue;
+
+        QVariantMap application;
+        application["name"] = fields.value(0);
+        application["summary"] =
+            fields.value(1).isEmpty()
+                ? "Installed package"
+                : fields.value(1);
+        application["version"] = fields.value(2);
+        application["installed"] = true;
+        m_installedApplications.append(application);
+    }
+
+    emit applicationsChanged();
+}
+
+void PackageInstaller::searchApplications(const QString &query)
+{
+    m_searchResults.clear();
+
+    if (query.trimmed().isEmpty()) {
+        emit searchResultsChanged();
+        return;
+    }
+
+    QProcess process;
+    process.setProgram("/usr/bin/apt-cache");
+    process.setArguments({
+        "search",
+        query.trimmed()
+    });
+    process.start();
+
+    if (!process.waitForStarted(3000)
+        || !process.waitForFinished(10000))
+        return;
+
+    const QString output =
+        QString::fromLocal8Bit(process.readAllStandardOutput());
+    int count = 0;
+
+    for (const QString &line : output.split('\n', Qt::SkipEmptyParts)) {
+        if (count >= 100)
+            break;
+
+        const qsizetype separator = line.indexOf(" - ");
+
+        if (separator < 0)
+            continue;
+
+        QVariantMap application;
+        application["name"] =
+            line.left(separator).trimmed();
+        application["summary"] =
+            line.mid(separator + 3).trimmed();
+        application["installed"] = false;
+        m_searchResults.append(application);
+        ++count;
+    }
+
+    emit searchResultsChanged();
+}
+
+bool PackageInstaller::openInRayeStore(const QUrl &fileUrl)
+{
+    QString canonicalPath;
+    QString error;
+
+    if (!validatePackage(fileUrl, &canonicalPath, &error)) {
+        appendOutput(error + "\n");
+        emit installationFinished(false, error);
+        return false;
+    }
+
+    const bool launched = QProcess::startDetached(
+        "/usr/bin/raye-store",
+        { "--install-file", canonicalPath }
+    );
+
+    if (!launched) {
+        appendOutput("Could not launch Raye Store.\n");
+        emit installationFinished(
+            false,
+            "Could not launch Raye Store."
+        );
+        return false;
+    }
+
+    appendOutput(
+        "Opened package in Raye Store for inspection and authorization.\n"
+    );
+    emit installationFinished(
+        true,
+        "Raye Store is handling package installation."
+    );
+    return true;
+}
+
+bool PackageInstaller::removePackage(const QString &packageName)
+{
+    if (m_busy || packageName.isEmpty())
+        return false;
+
+    m_process = new QProcess(this);
+    m_process->setProgram("/usr/bin/pkexec");
+    m_process->setArguments({
+        "/usr/bin/apt",
+        "remove",
+        "-y",
+        packageName
+    });
+
+    connect(
+        m_process,
+        &QProcess::readyReadStandardOutput,
+        this,
+        [this]() {
+            appendOutput(QString::fromLocal8Bit(
+                m_process->readAllStandardOutput()
+            ));
+        }
+    );
+
+    connect(
+        m_process,
+        &QProcess::readyReadStandardError,
+        this,
+        [this]() {
+            appendOutput(QString::fromLocal8Bit(
+                m_process->readAllStandardError()
+            ));
+        }
+    );
+
+    connect(
+        m_process,
+        qOverload<int, QProcess::ExitStatus>(
+            &QProcess::finished
+        ),
+        this,
+        [this](int exitCode, QProcess::ExitStatus exitStatus) {
+            const bool success =
+                exitStatus == QProcess::NormalExit &&
+                exitCode == 0;
+            const QString message = success
+                ? "Package removal completed."
+                : "Package removal failed or was cancelled.";
+
+            m_busy = false;
+            emit busyChanged();
+            appendOutput("\n" + message + "\n");
+            emit installationFinished(success, message);
+            refreshInstalledApplications();
+            m_process->deleteLater();
+            m_process = nullptr;
+        }
+    );
+
+    m_output.clear();
+    emit outputChanged();
+    m_busy = true;
+    emit busyChanged();
+    appendOutput("Requesting administrator authorization...\n");
+    m_process->start();
+    return true;
 }
 
 bool PackageInstaller::installPackage(const QUrl &fileUrl)

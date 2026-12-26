@@ -4,6 +4,8 @@
 #include <QProcess>
 #include <QHash>
 #include <QDir>
+#include <QDBusInterface>
+#include <QDBusReply>
 AppLauncher::AppLauncher(QObject *parent)
     : QObject(parent)
 {
@@ -36,4 +38,31 @@ bool AppLauncher::launch(const QString &appName)
     }
 
     return QProcess::startDetached(it.value(), {});
+}
+
+bool AppLauncher::lockScreen()
+{
+    QDBusInterface screenSaver(
+        "org.freedesktop.ScreenSaver",
+        "/ScreenSaver",
+        "org.freedesktop.ScreenSaver",
+        QDBusConnection::sessionBus()
+    );
+
+    if (screenSaver.isValid()) {
+        QDBusReply<void> reply = screenSaver.call("Lock");
+
+        if (reply.isValid())
+            return true;
+    }
+
+    return QProcess::startDetached("xdg-screensaver", { "lock" });
+}
+
+bool AppLauncher::launchRayeStore()
+{
+    return QProcess::startDetached(
+        "/usr/bin/raye-store",
+        {}
+    );
 }

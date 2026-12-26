@@ -10,202 +10,298 @@ Item {
 
     signal unlockRequested()
 
-    // Full-screen galaxy wallpaper
+    property bool passwordVisible: false
+    property var currentTime: new Date()
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: lockScreen.currentTime = new Date()
+    }
+
     Image {
         anchors.fill: parent
-        source: "qrc:/qt/qml/Celestial/qml/celestial-wallpaper.png"
+        source: "qrc:/qt/qml/Celestial/qml/celestial-wallpaper.svg"
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
 
-    // Subtle dark tint
     Rectangle {
         anchors.fill: parent
-        color: "#18070D20"
+        color: "#B50A0916"
     }
 
-    RowLayout {
-        anchors.fill: parent
-        anchors.leftMargin: 75
-        anchors.rightMargin: 75
-        spacing: 60
+    Rectangle {
+        width: parent.width * 0.46
+        height: parent.height * 0.52
+        radius: width
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -60
+        color: "#2C6F3C95"
+        opacity: 0.38
+    }
 
-        // LEFT: Liquid Glass password panel
+    Rectangle {
+        width: 260
+        height: 260
+        radius: 130
+        anchors.right: parent.right
+        anchors.rightMargin: -90
+        anchors.top: parent.top
+        anchors.topMargin: -100
+        color: "#275E4A86"
+        opacity: 0.26
+    }
+
+    Rectangle {
+        width: 220
+        height: 220
+        radius: 110
+        anchors.left: parent.left
+        anchors.leftMargin: -110
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -60
+        color: "#3A806DA0"
+        opacity: 0.18
+    }
+
+    ColumnLayout {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 48
+        spacing: 2
+
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            text: Qt.formatTime(lockScreen.currentTime, "hh:mm")
+            color: "#F8F5FF"
+            font.pixelSize: 78
+            font.weight: Font.Light
+            font.letterSpacing: -2
+        }
+
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            text: Qt.formatDate(lockScreen.currentTime,
+                                "dddd, MMMM d")
+            color: "#D9CFF0"
+            font.pixelSize: 17
+            font.letterSpacing: 1
+        }
+    }
+
+    Rectangle {
+        id: glassPanel
+
+        width: 390
+        height: 390
+        radius: 28
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: 48
+        color: "#D51D1830"
+        border.width: 1
+        border.color: "#8EC8A9FF"
+        clip: true
+
         Rectangle {
-            id: glassPanel
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: 105
+            radius: 28
+            color: "#1CFFFFFF"
+        }
 
-            Layout.preferredWidth: 355
-            Layout.preferredHeight: 330
-            Layout.alignment: Qt.AlignVCenter
+        Rectangle {
+            id: reflection
+            width: 82
+            height: 520
+            y: -110
+            x: -170
+            rotation: 18
 
-            radius: 30
-            color: "#24FFFFFF"
-
-            border.width: 1.2
-            border.color: "#75FFFFFF"
-
-            clip: true
-
-            // Glass reflection animation
-            Rectangle {
-                id: reflection
-
-                width: 100
-                height: 500
-                y: -80
-                x: -150
-                rotation: 18
-
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: "#00FFFFFF"
-                    }
-                    GradientStop {
-                        position: 0.5
-                        color: "#35FFFFFF"
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: "#00FFFFFF"
-                    }
-                }
-
-                NumberAnimation on x {
-                    from: -180
-                    to: 450
-                    duration: 4500
-                    loops: Animation.Infinite
-                }
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#00FFFFFF" }
+                GradientStop { position: 0.5; color: "#24FFFFFF" }
+                GradientStop { position: 1.0; color: "#00FFFFFF" }
             }
 
-            // Glass panel contents
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 28
-                spacing: 17
+            NumberAnimation on x {
+                from: -180
+                to: 480
+                duration: 5200
+                loops: Animation.Infinite
+            }
+        }
 
-                Text {
-                    text: "✦"
-                    color: "#E9D8FF"
-                    font.pixelSize: 30
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 30
+            spacing: 14
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                Rectangle {
+                    width: 42
+                    height: 42
+                    radius: 14
+                    color: "#5A3D75A8"
+                    border.width: 1
+                    border.color: "#85C6B2FF"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "✦"
+                        color: "#E6D8FF"
+                        font.pixelSize: 20
+                    }
                 }
 
                 Text {
-                    text: "Unlock Celestial"
-                    color: "white"
-                    font.pixelSize: 23
+                    text: "CELESTIAL"
+                    color: "#EEE7FF"
+                    font.pixelSize: 12
                     font.bold: true
+                    font.letterSpacing: 2.4
+                    leftPadding: 8
                 }
 
-                Text {
-                    text: "Enter your password to continue."
-                    color: "#DDD5EA"
-                    font.pixelSize: 13
-                }
+                Item { Layout.fillWidth: true }
+            }
+
+            Text {
+                text: "Welcome back"
+                color: "#F8F5FF"
+                font.pixelSize: 25
+                font.bold: true
+            }
+
+            Text {
+                text: "Enter your Linux password to unlock"
+                color: "#C9C1DD"
+                font.pixelSize: 13
+            }
+
+            Item { height: 4 }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 52
+                radius: 16
+                color: "#3A302E54"
+                border.width: 1
+                border.color: passwordField.activeFocus
+                              ? "#A1C6B2FF"
+                              : "#685F73A8"
+
+                Behavior on border.color { ColorAnimation { duration: 160 } }
 
                 TextField {
                     id: passwordField
 
-                    Layout.fillWidth: true
-
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 48
                     placeholderText: "Password"
-                    echoMode: TextInput.Password
-
-                    color: "white"
-                    placeholderTextColor: "#C9C2D8"
+                    echoMode: lockScreen.passwordVisible
+                              ? TextInput.Normal
+                              : TextInput.Password
+                    color: "#F8F5FF"
+                    placeholderTextColor: "#AAA3BC"
                     font.pixelSize: 14
+                    verticalAlignment: TextInput.AlignVCenter
+                    background: Item {}
 
-                    background: Rectangle {
-                        radius: 13
-                        color: "#20FFFFFF"
-                        border.color: "#65FFFFFF"
-                        border.width: 1
-                    }
+                    Keys.onReturnPressed: lockScreen.unlockRequested()
+                    Keys.onEnterPressed: lockScreen.unlockRequested()
                 }
 
                 Button {
-                    Layout.fillWidth: true
-                    text: "Unlock"
+                    width: 36
+                    height: 36
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    onClicked: lockScreen.passwordVisible = !lockScreen.passwordVisible
 
                     background: Rectangle {
-                        radius: 13
-                        color: "#806D55B5"
-                        border.color: "#A8FFFFFF"
+                        radius: 11
+                        color: parent.down ? "#604681" : "#403057"
                         border.width: 1
+                        border.color: "#74624E96"
                     }
 
                     contentItem: Text {
-                        text: parent.text
-                        color: "white"
-                        font.bold: true
+                        text: lockScreen.passwordVisible ? "◉" : "●"
+                        color: "#D9C7FF"
+                        font.pixelSize: 12
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
-
-                    onClicked: lockScreen.unlockRequested()
                 }
             }
 
-            // Entrance animation
-            opacity: 0
-            scale: 0.94
+            Button {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 52
+                text: "Unlock"
 
-            Component.onCompleted: entranceAnimation.start()
+                background: Rectangle {
+                    radius: 16
+                    color: parent.down ? "#7657A8" : "#594184"
+                    border.width: 1
+                    border.color: "#A1C6B2FF"
 
-            ParallelAnimation {
-                id: entranceAnimation
-
-                NumberAnimation {
-                    target: glassPanel
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: 800
+                    Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
-                NumberAnimation {
-                    target: glassPanel
-                    property: "scale"
-                    from: 0.94
-                    to: 1
-                    duration: 800
-                    easing.type: Easing.OutCubic
+                contentItem: Text {
+                    text: parent.text
+                    color: "#F8F5FF"
+                    font.bold: true
+                    font.pixelSize: 14
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
+
+                onClicked: lockScreen.unlockRequested()
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: "Visual preview · authentication required"
+                color: "#8F899F"
+                font.pixelSize: 10
             }
         }
 
-        Item {
-            Layout.fillWidth: true
-        }
+        opacity: 0
+        scale: 0.94
 
-        // RIGHT: Welcome section
-        ColumnLayout {
-            Layout.preferredWidth: 390
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 17
+        Component.onCompleted: entranceAnimation.start()
 
-            Text {
-                text: "WELCOME TO"
-                color: "#D9C7FF"
-                font.pixelSize: 13
-                font.letterSpacing: 4
+        ParallelAnimation {
+            id: entranceAnimation
+
+            NumberAnimation {
+                target: glassPanel
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: 900
+                easing.type: Easing.OutCubic
             }
 
-            Text {
-                text: "Celestial"
-                color: "white"
-                font.pixelSize: 48
-                font.bold: true
-                Layout.fillWidth: true
-            }
-
-            Text {
-                text: "A full desktop experience beyond the stars."
-                color: "#E8E0F5"
-                font.pixelSize: 18
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
+            NumberAnimation {
+                target: glassPanel
+                property: "scale"
+                from: 0.94
+                to: 1
+                duration: 900
+                easing.type: Easing.OutCubic
             }
         }
     }

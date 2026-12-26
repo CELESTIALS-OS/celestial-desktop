@@ -1,4 +1,7 @@
-#include <QGuiApplication>
+#include <QApplication>
+#include <QDir>
+#include <QStandardPaths>
+#include <QtWebEngineQuick/QQuickWebEngineProfile>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QCoreApplication>
@@ -9,16 +12,58 @@
 #include "PackageInstaller.h"
 #include "WifiManager.h"
 #include "BluetoothManager.h"
+#include "FileManager.h"
+#include "TerminalManager.h"
+#include "BrowserManager.h"
+#include "SystemUpdateManager.h"
+#include "SecurityScanner.h"
 
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
 
     AppLauncher appLauncher;
     SystemMonitor systemMonitor(&app);
     PackageInstaller packageInstaller;
     WifiManager wifiManager(&app);
     BluetoothManager bluetoothManager(&app);
+    FileManager fileManager(&app);
+    TerminalManager terminalManager(&app);
+
+    const QString browserData =
+        QStandardPaths::writableLocation(
+            QStandardPaths::AppDataLocation
+        ) + "/Browser";
+    const QString browserCache =
+        QStandardPaths::writableLocation(
+            QStandardPaths::CacheLocation
+        ) + "/Browser";
+    const QString downloadPath =
+        QStandardPaths::writableLocation(
+            QStandardPaths::DownloadLocation
+        );
+
+    QDir().mkpath(browserData);
+    QDir().mkpath(browserCache);
+    QDir().mkpath(downloadPath);
+
+    QQuickWebEngineProfile browserProfile("CelestialBrowser", &app);
+    browserProfile.setPersistentStoragePath(browserData);
+    browserProfile.setCachePath(browserCache);
+    browserProfile.setHttpCacheType(
+        QQuickWebEngineProfile::DiskHttpCache
+    );
+    browserProfile.setPersistentCookiesPolicy(
+        QQuickWebEngineProfile::AllowPersistentCookies
+    );
+    browserProfile.setPersistentPermissionsPolicy(
+        QQuickWebEngineProfile::PersistentPermissionsPolicy::StoreOnDisk
+    );
+    browserProfile.setDownloadPath(downloadPath);
+
+    BrowserManager browserManager(&app, &browserProfile);
+    SystemUpdateManager systemUpdateManager(&app);
+    SecurityScanner securityScanner(&app);
 
     QQmlApplicationEngine engine;
     engine.addImageProvider("icons", new IconImageProvider);
@@ -56,6 +101,30 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(
         "wifiManager",
         &wifiManager
+    );
+    engine.rootContext()->setContextProperty(
+        "fileManager",
+        &fileManager
+    );
+    engine.rootContext()->setContextProperty(
+        "terminalManager",
+        &terminalManager
+    );
+    engine.rootContext()->setContextProperty(
+        "browserManager",
+        &browserManager
+    );
+    engine.rootContext()->setContextProperty(
+        "systemUpdateManager",
+        &systemUpdateManager
+    );
+    engine.rootContext()->setContextProperty(
+        "securityScanner",
+        &securityScanner
+    );
+    engine.rootContext()->setContextProperty(
+        "browserProfile",
+        &browserProfile
     );
 
     engine.loadFromModule("Celestial", "Main");
