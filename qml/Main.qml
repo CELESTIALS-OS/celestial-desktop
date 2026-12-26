@@ -7,6 +7,9 @@ ApplicationWindow {
     id: window
 
     property string selectedApp: "None"
+    property string selectedWifiSSID: ""
+    property bool wifiMenuOpen: false
+    property bool bluetoothMenuOpen: false
 
     function launchFromMenu(appName) {
         const launched = appLauncher.launch(appName)
@@ -127,22 +130,29 @@ Rectangle {
                             activityMonitorWindow.requestActivate()
                         }
                     }
+                    MenuItem {
+                        text: "Software Installer"
+                        onTriggered: {
+                            softwareInstallerWindow.show()
+                            softwareInstallerWindow.raise()
+                            softwareInstallerWindow.requestActivate()
+                        }
+                    }
                 }
             }
 
             Item { Layout.fillWidth: true }
 
-            Text {
-                text: "Wi-Fi"
-                color: "#C8C5D8"
-                font.pixelSize: 13
+            Button {
+                text: wifiManager.wifiEnabled ? "Wi-Fi" : "Wi-Fi Off"
+                onClicked: wifiMenuOpen = !wifiMenuOpen
             }
 
-            Text {
-                text: "Bluetooth"
-                color: "#C8C5D8"
-                font.pixelSize: 13
+            Button {
+                text: bluetoothManager.bluetoothEnabled ? "Bluetooth" : "Bluetooth Off"
+                onClicked: bluetoothMenuOpen = !bluetoothMenuOpen
             }
+            
 
             Text {
                 text: Qt.formatDateTime(window.currentTime, "ddd, h:mm ap")
@@ -245,5 +255,198 @@ Rectangle {
         id: activityMonitorWindow
         visible: false
         transientParent: window
+    }
+
+    SoftwareInstaller {
+        id: softwareInstallerWindow
+        visible: false
+        transientParent: window
+   }
+
+    // TOP PANEL WI-FI MENU
+    Rectangle {
+        visible: window.wifiMenuOpen
+        width: 300
+        height: 340
+        anchors.top: parent.top
+        anchors.topMargin: 48
+        anchors.right: parent.right
+        anchors.rightMargin: 150
+        radius: 14
+        color: "#202033"
+        border.color: "#514078"
+        z: 100
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 10
+
+            Text {
+                text: "Wi-Fi"
+                color: "#E8E6F5"
+                font.pixelSize: 17
+                font.bold: true
+            }
+
+            Text {
+                text: wifiManager.wifiEnabled
+                      ? "Connected: " + (wifiManager.connectedNetwork || "Not connected")
+                      : "Wi-Fi is disabled"
+                color: "#A9A6BD"
+                wrapMode: Text.Wrap
+            }
+
+            RowLayout {
+                Button {
+                    text: "Refresh"
+                    onClicked: wifiManager.refresh()
+                }
+
+                Button {
+                    text: "Disconnect"
+                    enabled: wifiManager.connectedNetwork !== ""
+                    onClicked: wifiManager.disconnectFromNetwork()
+                }
+
+                Button {
+                    text: "Close"
+                    onClicked: window.wifiMenuOpen = false
+                }
+            }
+
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 5
+                model: wifiManager.availableNetworks
+
+                delegate: Button {
+                    required property var modelData
+                    width: ListView.view.width
+                    text: modelData.name + " · " + modelData.strength + "%"
+                    onClicked: {
+                        window.selectedWifiSSID = modelData.name
+                        window.wifiMenuOpen = false
+                        settingsWindow.show()
+                    }
+                }
+            }
+        }
+    }
+
+    // TOP PANEL BLUETOOTH MENU
+    Rectangle {
+        visible: window.bluetoothMenuOpen
+        width: 320
+        height: 360
+        anchors.top: parent.top
+        anchors.topMargin: 48
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        radius: 14
+        color: "#202033"
+        border.color: "#514078"
+        z: 100
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 10
+
+            Text {
+                text: "Bluetooth"
+                color: "#E8E6F5"
+                font.pixelSize: 17
+                font.bold: true
+            }
+
+            Switch {
+                text: "Bluetooth enabled"
+                checked: bluetoothManager.bluetoothEnabled
+                onToggled: bluetoothManager.setBluetoothEnabled(checked)
+            }
+
+            RowLayout {
+                Button {
+                    text: bluetoothManager.discovering ? "Stop scan" : "Scan"
+                    onClicked: {
+                        if (bluetoothManager.discovering)
+                            bluetoothManager.stopDiscovery()
+                        else
+                            bluetoothManager.startDiscovery()
+                    }
+                }
+
+                Button {
+                    text: "Refresh"
+                    onClicked: bluetoothManager.refresh()
+                }
+
+                Button {
+                    text: "Close"
+                    onClicked: window.bluetoothMenuOpen = false
+                }
+            }
+
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 5
+                model: bluetoothManager.devices
+
+                delegate: Rectangle {
+                    required property var modelData
+                    width: ListView.view.width
+                    height: 76
+                    radius: 8
+                    color: "#302C46"
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 4
+
+                        Text {
+                            text: modelData.name || "Unknown device"
+                            color: "#E8E6F5"
+                            font.pixelSize: 13
+                        }
+
+                        Text {
+                            text: modelData.connected ? "Connected"
+                                  : modelData.paired ? "Paired"
+                                  : "Nearby device"
+                            color: "#A9A6BD"
+                            font.pixelSize: 11
+                        }
+
+                        RowLayout {
+                            spacing: 5
+
+                            Button {
+                                visible: !modelData.paired
+                                text: "Pair"
+                                onClicked: bluetoothManager.pairDevice(modelData.path)
+                            }
+
+                            Button {
+                                visible: modelData.paired && !modelData.connected
+                                text: "Connect"
+                                onClicked: bluetoothManager.connectDevice(modelData.path)
+                            }
+
+                            Button {
+                                visible: modelData.connected
+                                text: "Disconnect"
+                                onClicked: bluetoothManager.disconnectDevice(modelData.path)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

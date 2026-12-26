@@ -6,6 +6,9 @@
 #include "AppLauncher.h"
 #include "SystemMonitor.h"
 #include "IconImageProvider.h"
+#include "PackageInstaller.h"
+#include "WifiManager.h"
+#include "BluetoothManager.h"
 
 int main(int argc, char *argv[])
 {
@@ -13,6 +16,10 @@ int main(int argc, char *argv[])
 
     AppLauncher appLauncher;
     SystemMonitor systemMonitor(&app);
+    PackageInstaller packageInstaller;
+    WifiManager wifiManager(&app);
+    BluetoothManager bluetoothManager(&app);
+
     QQmlApplicationEngine engine;
     engine.addImageProvider("icons", new IconImageProvider);
 
@@ -32,8 +39,23 @@ int main(int argc, char *argv[])
     );
 
     engine.rootContext()->setContextProperty(
+        "bluetoothManager",
+        &bluetoothManager
+    );
+
+    engine.rootContext()->setContextProperty(
         "systemMonitor",
         &systemMonitor
+    );
+
+    engine.rootContext()->setContextProperty(
+        "packageInstaller",
+        &packageInstaller
+    );
+
+    engine.rootContext()->setContextProperty(
+        "wifiManager",
+        &wifiManager
     );
 
     engine.loadFromModule("Celestial", "Main");
