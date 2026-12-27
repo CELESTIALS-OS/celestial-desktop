@@ -95,21 +95,32 @@ Window {
         id: webViewComponent
 
         WebEngineView {
+            property int tabId: -1
+
             profile: browserProfile
             url: "about:blank"
             backgroundColor: "#0C0912"
 
             onUrlChanged: {
-                addressField.text = url
-                if (tabs[activeTab])
-                    tabs[activeTab].url = String(url)
+                for (var i = 0; i < tabs.length; i++) {
+                    if (tabs[i].id === tabId) {
+                        tabs[i].url = String(url)
+                        if (i === activeTab)
+                            addressField.text = url
+                        break
+                    }
+                }
                 tabs = tabs.slice()
             }
 
             onTitleChanged: {
                 if (title.length > 0) {
-                    if (tabs[activeTab])
-                        tabs[activeTab].title = title
+                    for (var i = 0; i < tabs.length; i++) {
+                        if (tabs[i].id === tabId) {
+                            tabs[i].title = title
+                            break
+                        }
+                    }
                     tabs = tabs.slice()
                 }
             }
@@ -556,6 +567,10 @@ Window {
                             delegate: Loader {
                                 required property var modelData
                                 sourceComponent: webViewComponent
+                                onLoaded: {
+                                    item.tabId = modelData.id
+                                    item.url = modelData.url
+                                }
                             }
                         }
                     }

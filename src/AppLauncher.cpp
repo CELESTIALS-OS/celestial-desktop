@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QDBusInterface>
 #include <QDBusReply>
+#include <QDebug>
 AppLauncher::AppLauncher(QObject *parent)
     : QObject(parent)
 {
@@ -61,8 +62,31 @@ bool AppLauncher::lockScreen()
 
 bool AppLauncher::launchRayeStore()
 {
-    return QProcess::startDetached(
+    qInfo() << "[Celestial] Launching Raye Store: /usr/bin/raye-store";
+
+    const bool launched = QProcess::startDetached(
         "/usr/bin/raye-store",
         {}
     );
+
+    if (!launched)
+        qWarning() << "[Celestial] Failed to launch Raye Store";
+
+    return launched;
+}
+
+bool AppLauncher::launchRayeStoreAppstream()
+{
+    qInfo() << "[Celestial] Launching Raye Store with AppStream URI:"
+            << "appstream://org.raye.store";
+
+    const bool launched = QProcess::startDetached(
+        "/usr/bin/raye-store",
+        { "appstream://org.raye.store" }
+    );
+
+    if (!launched)
+        qWarning() << "[Celestial] Failed to launch Raye Store AppStream URI";
+
+    return launched;
 }
