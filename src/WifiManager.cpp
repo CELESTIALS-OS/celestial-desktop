@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QVariantMap>
+#include <algorithm>
 
 #pragma push_macro("signals")
 #undef signals
@@ -54,6 +55,132 @@ WifiManager::~WifiManager()
 bool WifiManager::wifiEnabled() const
 {
     return m_wifiEnabled;
+}
+
+bool WifiManager::wifiBusy() const
+{
+    return m_wifiBusy;
+}
+
+bool WifiManager::wifiSearching() const
+{
+    return m_wifiSearching;
+}
+
+bool WifiManager::connecting() const
+{
+    return m_connecting;
+}
+
+bool WifiManager::disconnecting() const
+{
+    return m_disconnecting;
+}
+
+QString WifiManager::lastError() const
+{
+    return m_lastError;
+}
+
+void WifiManager::setWifiEnabled(bool enabled)
+{
+    if (!client) {
+        m_lastError = "NetworkManager is unavailable.";
+        emit errorOccurred(m_lastError);
+        return;
+    }
+
+    if (m_wifiBusy) {
+        m_lastError = "A Wi-Fi operation is already in progress.";
+        emit errorOccurred(m_lastError);
+        return;
+    }
+
+    if (enabled == m_wifiEnabled) {
+        refresh();
+        return;
+    }
+
+    m_wifiBusy = true;
+    m_wifiSearching = false;
+    emit updated();
+
+    nm_client_wireless_set_enabled(
+        client,
+        enabled
+    );
+
+    m_wifiBusy = false;
+    m_wifiSearching = false;
+    m_lastError.clear();
+
+    refresh();
+
+    if (m_wifiEnabled != enabled) {
+        m_lastError = enabled
+            ? "Wi-Fi could not be enabled."
+            : "Wi-Fi could not be disabled.";
+        emit errorOccurred(m_lastError);
+    } else if (enabled) {
+        startDiscovery();
+    }
+
+    emit updated();
+}
+
+void WifiManager::startDiscovery()
+{
+    if (!client || !m_wifiEnabled) {
+        m_wifiSearching = false;
+        emit updated();
+        return;
+    }
+
+    m_wifiSearching = true;
+    emit updated();
+
+    const GPtrArray *devices = nm_client_get_devices(client);
+    for (guint i = 0; devices && i < devices->len; ++i) {
+        NMDevice *device =
+            NM_DEVICE(g_ptr_array_index(devices, i));
+
+        if (!NM_IS_DEVICE_WIFI(device))
+            continue;
+
+        NMDeviceWifi *wifi =
+            NM_DEVICE_WIFI(device);
+
+        nm_device_wifi_request_scan_async(
+            wifi,
+            nullptr,
+            [](GObject *source, GAsyncResult *result, gpointer userData) {
+                auto *self = static_cast<WifiManager *>(userData);
+                GError *error = nullptr;
+
+                const gboolean success =
+                    nm_device_wifi_request_scan_finish(
+                        NM_DEVICE_WIFI(source),
+                        result,
+                        &error
+                    );
+
+                if (!success) {
+                    self->m_lastError =
+                        error
+                            ? QString::fromUtf8(error->message)
+                            : QString("Could not refresh Wi-Fi networks.");
+                    emit self->errorOccurred(self->m_lastError);
+                }
+
+                if (error)
+                    g_error_free(error);
+
+                self->m_wifiSearching = false;
+                self->refresh();
+            },
+            this
+        );
+    }
 }
 
 QString WifiManager::connectedNetwork() const
@@ -137,6 +264,25 @@ void WifiManager::refresh()
                 network["strength"] =
                     nm_access_point_get_strength(ap);
 
+                const guint wpaFlags =
+                    nm_access_point_get_wpa_flags(ap);
+                const guint rsnFlags =
+                    nm_access_point_get_rsn_flags(ap);
+                const guint flags = wpaFlags | rsnFlags;
+                const bool requiresPassword =
+                    (flags & NM_802_11_AP_SEC_PAIR_WEP40)
+                    || (flags & NM_802_11_AP_SEC_PAIR_WEP104)
+                    || (flags & NM_802_11_AP_SEC_GROUP_WEP40)
+                    || (flags & NM_802_11_AP_SEC_GROUP_WEP104)
+                    || (flags & NM_802_11_AP_SEC_KEY_MGMT_PSK)
+                    || (flags & NM_802_11_AP_SEC_KEY_MGMT_802_1X);
+
+                network["requiresPassword"] = requiresPassword;
+                network["security"] = requiresPassword
+                    ? "Secured" : "Open";
+                network["connected"] =
+                    m_connectedNetwork == name;
+
                 bool exists = false;
 
                 for (const QVariant &item : m_availableNetworks) {
@@ -151,6 +297,16 @@ void WifiManager::refresh()
             }
         }
     }
+    std::sort(
+        m_availableNetworks.begin(),
+        m_availableNetworks.end(),
+        [](const QVariant &left, const QVariant &right) {
+            const QVariantMap a = left.toMap();
+            const QVariantMap b = right.toMap();
+            return a.value("strength").toInt()
+                 > b.value("strength").toInt();
+        }
+    );
 qDebug() << "Wi-Fi enabled:" << m_wifiEnabled;
 qDebug() << "Connected network:" << m_connectedNetwork;
 qDebug() << "Available networks:" << m_availableNetworks;
@@ -161,15 +317,46 @@ void WifiManager::connectToNetwork(
     const QString &ssid,
     const QString &password)
 {
+    m_lastError.clear();
+
     if (!client) {
-        emit errorOccurred("NetworkManager is unavailable.");
+        m_lastError = "NetworkManager is unavailable.";
+        emit errorOccurred(m_lastError);
         return;
     }
 
     if (ssid.isEmpty()) {
-        emit errorOccurred("Network name cannot be empty.");
+        m_lastError = "Network name cannot be empty.";
+        emit errorOccurred(m_lastError);
         return;
     }
+
+    if (m_connecting || m_wifiBusy) {
+        m_lastError = "A Wi-Fi operation is already in progress.";
+        emit errorOccurred(m_lastError);
+        return;
+    }
+
+    bool requiresPassword = false;
+    for (const QVariant &item : m_availableNetworks) {
+        const QVariantMap network = item.toMap();
+        if (network.value("name").toString() == ssid) {
+            requiresPassword =
+                network.value("requiresPassword").toBool();
+            break;
+        }
+    }
+
+    if (requiresPassword && password.isEmpty()) {
+        m_lastError =
+            "A password is required for this secured network.";
+        emit errorOccurred(m_lastError);
+        return;
+    }
+
+    m_connecting = true;
+    m_wifiBusy = true;
+    emit updated();
 
     // Create a new connection profile.
     NMConnection *connection = nm_simple_connection_new();
@@ -284,11 +471,19 @@ void WifiManager::connectToNetwork(
                     ? QString::fromUtf8(error->message)
                     : QString("Could not connect to the Wi-Fi network.");
 
+                self->m_connecting = false;
+                self->m_wifiBusy = false;
+                self->m_lastError = message;
+                emit self->updated();
                 emit self->errorOccurred(message);
 
                 if (error)
                     g_error_free(error);
             } else {
+                self->m_connecting = false;
+                self->m_wifiBusy = false;
+                self->m_lastError.clear();
+                emit self->updated();
                 g_object_unref(active);
                 self->refresh();
             }
@@ -412,10 +607,23 @@ void WifiManager::forgetNetwork(const QString &ssid)
 }
 void WifiManager::disconnectFromNetwork()
 {
+    m_lastError.clear();
+
     if (!client) {
-        emit errorOccurred("NetworkManager is unavailable.");
+        m_lastError = "NetworkManager is unavailable.";
+        emit errorOccurred(m_lastError);
         return;
     }
+
+    if (m_disconnecting || m_wifiBusy) {
+        m_lastError = "A Wi-Fi operation is already in progress.";
+        emit errorOccurred(m_lastError);
+        return;
+    }
+
+    m_disconnecting = true;
+    m_wifiBusy = true;
+    emit updated();
 
     const GPtrArray *activeConnections =
         nm_client_get_active_connections(client);
@@ -446,14 +654,18 @@ void WifiManager::disconnectFromNetwork()
                         NM_CLIENT(source), result, &error);
 
                 if (!success) {
-                    emit self->errorOccurred(
+                    self->m_lastError =
                         error ? QString::fromUtf8(error->message)
-                              : QString("Could not disconnect Wi-Fi."));
+                              : QString("Could not disconnect Wi-Fi.");
+                    emit self->errorOccurred(self->m_lastError);
                 }
 
                 if (error)
                     g_error_free(error);
 
+                self->m_disconnecting = false;
+                self->m_wifiBusy = false;
+                emit self->updated();
                 self->refresh();
             },
             this

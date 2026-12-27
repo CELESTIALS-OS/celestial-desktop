@@ -1,0 +1,36 @@
+Window.SetBackgroundTopColor(0.035294, 0.027451, 0.062745);
+Window.SetBackgroundBottomColor(0.035294, 0.027451, 0.062745);
+
+global.logo_image = Image("celestial-galaxy-emblem.png");
+global.logo_sprite = Sprite(global.logo_image);
+global.previous_width = -1;
+global.previous_height = -1;
+
+fun refresh() {
+    width = Window.GetWidth();
+    height = Window.GetHeight();
+    if (width <= 0 || height <= 0)
+        return;
+    if (width == global.previous_width && height == global.previous_height)
+        return;
+
+    global.previous_width = width;
+    global.previous_height = height;
+
+    max_width = width * 0.72;
+    max_height = height * 0.72;
+    scale = Math.Min(
+        max_width / global.logo_image.GetWidth(),
+        max_height / global.logo_image.GetHeight()
+    );
+    image_width = Math.Int(global.logo_image.GetWidth() * scale);
+    image_height = Math.Int(global.logo_image.GetHeight() * scale);
+
+    global.logo_sprite.SetImage(
+        global.logo_image.Scale(image_width, image_height)
+    );
+    global.logo_sprite.SetX(Math.Int((width - image_width) / 2));
+    global.logo_sprite.SetY(Math.Int((height - image_height) / 2));
+}
+
+Plymouth.SetRefreshFunction(refresh);

@@ -12,7 +12,7 @@ Window {
     minimumWidth: 860
     minimumHeight: 560
     visible: false
-    title: "Celestial App Store"
+    title: "Celestial Package Installer"
     color: "#090710"
 
     property int currentPage: 0
@@ -20,6 +20,7 @@ Window {
     property var selectedPackageInfo: ({})
     property string selectedPackageName: ""
     property bool removeConfirmationOpen: false
+    property string selectedCategory: "All"
 
     function openDebPackage(packagePath) {
         selectedPackage = Qt.resolvedUrl(
@@ -65,7 +66,7 @@ Window {
         Rectangle {
             anchors.fill: parent
             color: "#21152F"
-            opacity: 0.38
+            opacity: 0.32
         }
 
         RowLayout {
@@ -88,21 +89,12 @@ Window {
                         Layout.fillWidth: true
                         spacing: 9
 
-                        Rectangle {
-                            width: 38
-                            height: 38
-                            radius: 12
-                            color: "#553B6F99"
-                            border.width: 1
-                            border.color: "#93C6A9FF"
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "⇩"
-                                color: "#BFEFD8"
-                                font.pixelSize: 19
-                                font.bold: true
-                            }
+                        Image {
+                            Layout.preferredWidth: 48
+                            Layout.preferredHeight: 34
+                            source: "qrc:/qt/qml/Celestial/assets/celestial-galaxy-emblem.png"
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(96, 68)
                         }
 
                         Text {
@@ -115,7 +107,7 @@ Window {
                     }
 
                     Text {
-                        text: "APP STORE"
+                        text: "PACKAGE TOOLS"
                         color: "#81798F"
                         font.pixelSize: 10
                         font.bold: true
@@ -159,6 +151,48 @@ Window {
                     }
 
                     Item { Layout.fillHeight: true }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 76
+                        radius: 14
+                        color: "#452F555E"
+                        border.width: 1
+                        border.color: "#637EAA84"
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 7
+
+                            Text {
+                                text: "Package management"
+                                color: "#CFC7DF"
+                                font.pixelSize: 10
+                            }
+
+                            Button {
+                                text: "Open Raye Store"
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 34
+                                onClicked: appLauncher.launchRayeStore()
+                                background: Rectangle {
+                                    radius: 9
+                                    color: parent.down ? "#604681" : "#503D72"
+                                    border.width: 1
+                                    border.color: "#9A71B3D7"
+                                }
+                                contentItem: Text {
+                                    text: parent.text
+                                    color: "#F0EAFB"
+                                    font.pixelSize: 11
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                            }
+
+                        }
+                    }
 
                     Text {
                         text: packageInstaller.busy
@@ -208,6 +242,41 @@ Window {
                             }
                             onTextChanged:
                                 packageInstaller.searchApplications(text)
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Repeater {
+                                model: ["All", "Utilities", "Development", "Media", "System"]
+
+                                delegate: Button {
+                                    required property string modelData
+                                    text: modelData
+                                    Layout.preferredHeight: 30
+                                    onClicked: selectedCategory = modelData
+
+                                    background: Rectangle {
+                                        radius: 9
+                                        color: selectedCategory === modelData
+                                               ? "#623F7AAB"
+                                               : "#30263D"
+                                        border.width: 1
+                                        border.color: selectedCategory === modelData
+                                                      ? "#93C6A9FF"
+                                                      : "#543C69"
+                                    }
+
+                                    contentItem: Text {
+                                        text: parent.text
+                                        color: "#E6DFF2"
+                                        font.pixelSize: 10
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                }
+                            }
                         }
 
                         ListView {

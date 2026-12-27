@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Celestial
+Description=Centered Celestial logo on a midnight background
+ModuleName=script
+
+[script]
+ImageDir=@CELESTIAL_PLYMOUTH_THEME_DIR@
+ScriptFile=@CELESTIAL_PLYMOUTH_THEME_DIR@/celestial.script

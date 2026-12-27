@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Notifications</title><desc id="desc">A notification bell with a subtle unread indicator.</desc>
+<path d="M13 45h38l-5-7V27a14 14 0 0 0-28 0v11Z" fill="#30263D" stroke="#CDBDFF" stroke-width="3" stroke-linejoin="round"/>
+<path d="M26 51a6 6 0 0 0 12 0" fill="none" stroke="#93E7C4" stroke-width="3" stroke-linecap="round"/>
+<circle cx="49" cy="13" r="6" fill="#93E7C4" stroke="#090710" stroke-width="2"/>
+</svg>

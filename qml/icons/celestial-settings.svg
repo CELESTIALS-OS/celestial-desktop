@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Settings</title><desc id="desc">A refined mechanical settings gear.</desc>
+<path d="M28 7h8l2 6.2a20 20 0 0 1 4.5 1.9l5.8-2.6 5.7 5.7-2.6 5.8a20 20 0 0 1 1.9 4.5l6.2 2v8l-6.2 2a20 20 0 0 1-1.9 4.5l2.6 5.8-5.7 5.7-5.8-2.6a20 20 0 0 1-4.5 1.9L36 62h-8l-2-6.2a20 20 0 0 1-4.5-1.9l-5.8 2.6-5.7-5.7 2.6-5.8a20 20 0 0 1-1.9-4.5l-6.2-2v-8l6.2-2a20 20 0 0 1 1.9-4.5l-2.6-5.8 5.7-5.7 5.8 2.6a20 20 0 0 1 4.5-1.9Z" transform="translate(2 -2) scale(.94)" fill="#30263D" stroke="#CDBDFF" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="32" cy="32" r="10" fill="#21152F" stroke="#93E7C4" stroke-width="3"/>
+<circle cx="32" cy="32" r="3" fill="#CDBDFF"/>
+</svg>

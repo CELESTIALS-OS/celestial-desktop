@@ -12,7 +12,7 @@ Window {
     minimumHeight: 560
     visible: false
     title: "Celestial Files"
-    color: "#0B0913"
+    color: "#090710"
 
     property string selectedPath: ""
     property string selectedName: ""
@@ -64,8 +64,8 @@ Window {
 
         Rectangle {
             anchors.fill: parent
-            color: "#17102A"
-            opacity: 0.42
+            color: "#21152F"
+            opacity: 0.38
         }
 
         RowLayout {
@@ -106,7 +106,7 @@ Window {
                         }
 
                         Text {
-                            text: "CELestial"
+                            text: "CELESTIAL"
                             color: "#F1ECFF"
                             font.pixelSize: 16
                             font.bold: true
@@ -350,6 +350,38 @@ Window {
                                 cellWidth: 150
                                 cellHeight: 138
                                 model: fileManager.entries
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 10
+                                    visible: fileManager.entries.length === 0
+
+                                    Rectangle {
+                                        width: 58
+                                        height: 58
+                                        radius: 18
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        color: "#553B6F99"
+                                        border.width: 1
+                                        border.color: "#93C6A9FF"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "▣"
+                                            color: "#93E7C4"
+                                            font.pixelSize: 26
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: searchField.text.length > 0
+                                              ? "No matching files"
+                                              : "This folder is empty"
+                                        color: "#AAA5BD"
+                                        font.pixelSize: 12
+                                    }
+                                }
 
                                 delegate: Rectangle {
                                     required property var modelData

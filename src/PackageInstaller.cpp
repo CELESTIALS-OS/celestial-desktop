@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QStringList>
 #include <QVariantMap>
+#include <memory>
 
 PackageInstaller::PackageInstaller(QObject *parent)
     : QObject(parent)
@@ -154,49 +155,226 @@ void PackageInstaller::appendOutput(const QString &text)
     emit outputChanged();
 }
 
+bool PackageInstaller::finishOperation(
+    QProcess *process,
+    int exitCode,
+    QProcess::ExitStatus exitStatus,
+    const QString &successMessage,
+    const QString &failureMessage,
+    bool refreshApplications
+)
+{
+    if (!process)
+        return false;
+
+    if (m_process != process)
+        return false;
+
+    appendOutput(
+        QString::fromLocal8Bit(
+            process->readAllStandardOutput()
+        )
+    );
+    appendOutput(
+        QString::fromLocal8Bit(
+            process->readAllStandardError()
+        )
+    );
+
+    const bool success =
+        exitStatus == QProcess::NormalExit
+        && exitCode == 0;
+    const QString message =
+        success ? successMessage : failureMessage;
+
+    m_process = nullptr;
+    process->deleteLater();
+
+    m_busy = false;
+    appendOutput("\n" + message + "\n");
+
+    emit busyChanged();
+    emit installationFinished(success, message);
+
+    if (refreshApplications)
+        refreshInstalledApplications();
+    return true;
+}
+
 void PackageInstaller::refreshInstalledApplications()
 {
-    QProcess process;
-    process.setProgram("/usr/bin/dpkg-query");
-    process.setArguments({
+    ++m_refreshGeneration;
+    const quint64 generation = m_refreshGeneration;
+
+    QProcess *process = new QProcess(this);
+    m_refreshProcess = process;
+
+    process->setProgram("/usr/bin/dpkg-query");
+    process->setArguments({
         "-W",
         "-f=${binary:Package}\\t${binary:Summary}\\t${Version}\\n"
     });
-    process.start();
 
-    if (!process.waitForStarted(3000)
-        || !process.waitForFinished(10000)) {
-        emit installationFinished(
-            false,
-            "Could not read installed applications."
-        );
-        return;
-    }
+    struct RefreshState {
+        QByteArray stdoutBuffer;
+        QByteArray stderrBuffer;
+        bool completed = false;
+    };
+    auto state = std::make_shared<RefreshState>();
+    QPointer<QProcess> processPointer(process);
 
-    m_installedApplications.clear();
+    connect(
+        process,
+        &QProcess::readyReadStandardOutput,
+        this,
+        [processPointer, state]() {
+            if (!processPointer)
+                return;
+            state->stdoutBuffer.append(
+                processPointer->readAllStandardOutput()
+            );
+        }
+    );
 
-    const QString output =
-        QString::fromLocal8Bit(process.readAllStandardOutput());
+    connect(
+        process,
+        &QProcess::readyReadStandardError,
+        this,
+        [processPointer, state]() {
+            if (!processPointer)
+                return;
+            state->stderrBuffer.append(
+                processPointer->readAllStandardError()
+            );
+        }
+    );
 
-    for (const QString &line : output.split('\n', Qt::SkipEmptyParts)) {
-        const QStringList fields =
-            line.split('\t');
+    connect(
+        process,
+        qOverload<int, QProcess::ExitStatus>(
+            &QProcess::finished
+        ),
+        this,
+        [this, process, processPointer, generation, state]
+        (int exitCode, QProcess::ExitStatus exitStatus) {
+            if (!processPointer) {
+                return;
+            }
 
-        if (fields.isEmpty())
-            continue;
+            if (state->completed) {
+                return;
+            }
 
-        QVariantMap application;
-        application["name"] = fields.value(0);
-        application["summary"] =
-            fields.value(1).isEmpty()
-                ? "Installed package"
-                : fields.value(1);
-        application["version"] = fields.value(2);
-        application["installed"] = true;
-        m_installedApplications.append(application);
-    }
+            if (m_refreshGeneration != generation
+                || m_refreshProcess != process) {
+                state->completed = true;
+                process->deleteLater();
+                return;
+            }
 
-    emit applicationsChanged();
+            state->completed = true;
+            state->stdoutBuffer.append(
+                processPointer->readAllStandardOutput()
+            );
+            state->stderrBuffer.append(
+                processPointer->readAllStandardError()
+            );
+
+            const bool success =
+                exitStatus == QProcess::NormalExit
+                && exitCode == 0;
+
+            if (success) {
+                QVariantList nextApplications;
+                const QString output =
+                    QString::fromLocal8Bit(
+                        state->stdoutBuffer
+                    );
+                const QStringList lines =
+                    output.split('\n', Qt::KeepEmptyParts);
+
+                for (const QString &line : lines) {
+                    if (line.isEmpty())
+                        continue;
+
+                    const QStringList fields =
+                        line.split('\t');
+                    if (fields.size() < 3)
+                        continue;
+
+                    QVariantMap application;
+                    application["name"] = fields.value(0);
+                    application["summary"] =
+                        fields.value(1).isEmpty()
+                            ? "Installed package"
+                            : fields.value(1);
+                    application["version"] = fields.value(2);
+                    application["installed"] = true;
+                    nextApplications.append(application);
+                }
+
+                m_installedApplications = nextApplications;
+                emit applicationsChanged();
+                emit applicationRefreshFinished(
+                    true,
+                    "Installed applications refreshed."
+                );
+            } else {
+                const QString error =
+                    QString::fromLocal8Bit(
+                        state->stderrBuffer
+                    ).trimmed();
+                emit applicationRefreshFinished(
+                    false,
+                    error.isEmpty()
+                        ? "Could not read installed applications."
+                        : error
+                );
+            }
+
+            if (m_refreshProcess == process)
+                m_refreshProcess = nullptr;
+            process->deleteLater();
+        }
+    );
+
+    connect(
+        process,
+        &QProcess::errorOccurred,
+        this,
+        [this, process, processPointer, generation, state]
+        (QProcess::ProcessError error) {
+            if (!processPointer) {
+                return;
+            }
+
+            if (state->completed) {
+                return;
+            }
+
+            if (m_refreshGeneration != generation
+                || m_refreshProcess != process) {
+                state->completed = true;
+                process->deleteLater();
+                return;
+            }
+
+            if (error != QProcess::FailedToStart)
+                return;
+
+            state->completed = true;
+            emit applicationRefreshFinished(
+                false,
+                "Could not start installed-application query: "
+                    + processPointer->errorString()
+            );
+
+            if (m_refreshProcess == process)
+                m_refreshProcess = nullptr;
+            process->deleteLater();
+        }
+    );
+    process->start();
 }
 
 void PackageInstaller::searchApplications(const QString &query)
@@ -286,9 +464,11 @@ bool PackageInstaller::removePackage(const QString &packageName)
     if (m_busy || packageName.isEmpty())
         return false;
 
-    m_process = new QProcess(this);
-    m_process->setProgram("/usr/bin/pkexec");
-    m_process->setArguments({
+    QProcess *process = new QProcess(this);
+    QPointer<QProcess> processPointer(process);
+    m_process = process;
+    process->setProgram("/usr/bin/pkexec");
+    process->setArguments({
         "/usr/bin/apt",
         "remove",
         "-y",
@@ -296,48 +476,71 @@ bool PackageInstaller::removePackage(const QString &packageName)
     });
 
     connect(
-        m_process,
+        process,
         &QProcess::readyReadStandardOutput,
         this,
-        [this]() {
+        [this, processPointer]() {
+            if (!processPointer)
+                return;
             appendOutput(QString::fromLocal8Bit(
-                m_process->readAllStandardOutput()
+                processPointer->readAllStandardOutput()
             ));
         }
     );
 
     connect(
-        m_process,
+        process,
         &QProcess::readyReadStandardError,
         this,
-        [this]() {
+        [this, processPointer]() {
+            if (!processPointer)
+                return;
             appendOutput(QString::fromLocal8Bit(
-                m_process->readAllStandardError()
+                processPointer->readAllStandardError()
             ));
         }
     );
 
     connect(
-        m_process,
+        process,
         qOverload<int, QProcess::ExitStatus>(
             &QProcess::finished
         ),
         this,
-        [this](int exitCode, QProcess::ExitStatus exitStatus) {
-            const bool success =
-                exitStatus == QProcess::NormalExit &&
-                exitCode == 0;
-            const QString message = success
-                ? "Package removal completed."
-                : "Package removal failed or was cancelled.";
+        [this, processPointer](int exitCode, QProcess::ExitStatus exitStatus) {
+            if (!processPointer)
+                return;
+            finishOperation(
+                processPointer,
+                exitCode,
+                exitStatus,
+                "Package removal completed.",
+                "Package removal failed or was cancelled.",
+                true
+            );
+        }
+    );
 
-            m_busy = false;
-            emit busyChanged();
-            appendOutput("\n" + message + "\n");
-            emit installationFinished(success, message);
-            refreshInstalledApplications();
-            m_process->deleteLater();
-            m_process = nullptr;
+    connect(
+        process,
+        &QProcess::errorOccurred,
+        this,
+        [this, processPointer](QProcess::ProcessError error) {
+            if (!processPointer)
+                return;
+
+            if (error != QProcess::FailedToStart)
+                return;
+
+            finishOperation(
+                processPointer,
+                -1,
+                QProcess::CrashExit,
+                "Package removal completed.",
+                "Could not start removal: "
+                    + processPointer->errorString(),
+                true
+            );
         }
     );
 
@@ -346,7 +549,7 @@ bool PackageInstaller::removePackage(const QString &packageName)
     m_busy = true;
     emit busyChanged();
     appendOutput("Requesting administrator authorization...\n");
-    m_process->start();
+    process->start();
     return true;
 }
 
@@ -364,10 +567,12 @@ bool PackageInstaller::installPackage(const QUrl &fileUrl)
 
     const QString canonicalPath = package.value("path").toString();
 
-    m_process = new QProcess(this);
+    QProcess *process = new QProcess(this);
+    QPointer<QProcess> processPointer(process);
+    m_process = process;
 
-    m_process->setProgram("/usr/bin/pkexec");
-    m_process->setArguments({
+    process->setProgram("/usr/bin/pkexec");
+    process->setArguments({
         "/usr/bin/apt",
         "install",
         "-y",
@@ -375,79 +580,71 @@ bool PackageInstaller::installPackage(const QUrl &fileUrl)
     });
 
     connect(
-        m_process,
+        process,
         &QProcess::readyReadStandardOutput,
         this,
-        [this]() {
+        [this, processPointer]() {
+            if (!processPointer)
+                return;
             appendOutput(QString::fromLocal8Bit(
-                m_process->readAllStandardOutput()
+                processPointer->readAllStandardOutput()
             ));
         }
     );
 
     connect(
-        m_process,
+        process,
         &QProcess::readyReadStandardError,
         this,
-        [this]() {
+        [this, processPointer]() {
+            if (!processPointer)
+                return;
             appendOutput(QString::fromLocal8Bit(
-                m_process->readAllStandardError()
+                processPointer->readAllStandardError()
             ));
         }
     );
 
     connect(
-        m_process,
+        process,
         qOverload<int, QProcess::ExitStatus>(
             &QProcess::finished
         ),
         this,
-        [this](int exitCode, QProcess::ExitStatus exitStatus) {
-            appendOutput(QString::fromLocal8Bit(
-                m_process->readAllStandardOutput()
-            ));
-
-            appendOutput(QString::fromLocal8Bit(
-                m_process->readAllStandardError()
-            ));
-
-            const bool success =
-                exitStatus == QProcess::NormalExit &&
-                exitCode == 0;
-
-            const QString message = success
-                ? "Package installation completed."
-                : "Package installation failed or was cancelled.";
-
-            m_busy = false;
-            emit busyChanged();
-
-            appendOutput("\n" + message + "\n");
-            emit installationFinished(success, message);
-
-            m_process->deleteLater();
-            m_process = nullptr;
+        [this, processPointer](int exitCode, QProcess::ExitStatus exitStatus) {
+            if (!processPointer)
+                return;
+            finishOperation(
+                processPointer,
+                exitCode,
+                exitStatus,
+                "Package installation completed.",
+                "Package installation failed or was cancelled.",
+                false
+            );
         }
     );
 
     connect(
-        m_process,
+        process,
         &QProcess::errorOccurred,
         this,
-        [this](QProcess::ProcessError error) {
+        [this, processPointer](QProcess::ProcessError error) {
+            if (!processPointer)
+                return;
+
             if (error != QProcess::FailedToStart)
                 return;
 
-            const QString message = m_process->errorString();
-
-            m_busy = false;
-            emit busyChanged();
-
-            appendOutput("\nCould not start installer: " + message + "\n");
-            emit installationFinished(false, message);
-
-            m_process->deleteLater();
-            m_process = nullptr;
+            finishOperation(
+                processPointer,
+                -1,
+                QProcess::CrashExit,
+                "Package installation completed.",
+                "Could not start installer: "
+                    + processPointer->errorString(),
+                false
+            );
         }
     );
 
@@ -459,7 +656,7 @@ bool PackageInstaller::installPackage(const QUrl &fileUrl)
 
     appendOutput("Requesting administrator authorization...\n");
 
-    m_process->start();
+    process->start();
 
     return true;
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Terminal</title><desc id="desc">A terminal window with a command prompt.</desc>
+<rect x="7" y="10" width="50" height="44" rx="8" fill="#17102A" stroke="#CDBDFF" stroke-width="3"/>
+<path d="M7 22h50" stroke="#CDBDFF" stroke-width="2.5"/>
+<circle cx="15" cy="16" r="1.8" fill="#93E7C4"/><circle cx="21" cy="16" r="1.8" fill="#CDBDFF"/><circle cx="27" cy="16" r="1.8" fill="#81798F"/>
+<path d="m18 31 8 7-8 7M31 45h14" fill="none" stroke="#93E7C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

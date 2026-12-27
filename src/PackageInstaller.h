@@ -6,6 +6,8 @@
 #include <QProcess>
 #include <QUrl>
 #include <QVariantList>
+#include <QPointer>
+#include <QByteArray>
 
 class PackageInstaller : public QObject
 {
@@ -35,6 +37,7 @@ signals:
     void applicationsChanged();
     void searchResultsChanged();
     void installationFinished(bool success, const QString &message);
+    void applicationRefreshFinished(bool success, const QString &message);
 
 private:
     bool validatePackage(
@@ -44,12 +47,22 @@ private:
     ) const;
 
     void appendOutput(const QString &text);
+    bool finishOperation(
+        QProcess *process,
+        int exitCode,
+        QProcess::ExitStatus exitStatus,
+        const QString &successMessage,
+        const QString &failureMessage,
+        bool refreshApplications
+    );
 
     QProcess *m_process = nullptr;
     bool m_busy = false;
     QString m_output;
     QVariantList m_installedApplications;
     QVariantList m_searchResults;
+    quint64 m_refreshGeneration = 0;
+    QPointer<QProcess> m_refreshProcess;
 
 public:
     QVariantList installedApplications() const;

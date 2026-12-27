@@ -18,7 +18,7 @@ ApplicationWindow {
     minimumHeight: 550
 
     title: "Celestial Settings"
-    color: "#0B0F1A"
+    color: "#090710"
 
     RowLayout {
         anchors.fill: parent
@@ -26,14 +26,18 @@ ApplicationWindow {
 
         // SIDEBAR
         Rectangle {
-            Layout.preferredWidth: 230
+            Layout.preferredWidth: 220
             Layout.fillHeight: true
-            color: "#171827"
+            radius: 18
+            clip: true
+            color: "#D5181728"
+            border.width: 1
+            border.color: "#402D4A6A"
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 20
-                spacing: 16
+                anchors.margins: 18
+                spacing: 10
 
                 Text {
                     text: "✦ CELESTIAL"
@@ -73,9 +77,15 @@ ApplicationWindow {
                         text: modelData
 
                         background: Rectangle {
-                            radius: 9
+                            radius: 10
                             color: settingsWindow.currentPage === index
-                                   ? "#514078" : "#302C46"
+                                   ? "#623F7AAB"
+                                   : settingsNavMouse.containsMouse ? "#452F555E" : "transparent"
+                            border.width: 1
+                            border.color: settingsWindow.currentPage === index
+                                          ? "#93C6A9FF" : "transparent"
+
+                            Behavior on color { ColorAnimation { duration: 150 } }
                         }
 
                         contentItem: Text {
@@ -87,6 +97,12 @@ ApplicationWindow {
                         }
 
                         onClicked: settingsWindow.currentPage = index
+                        MouseArea {
+                            id: settingsNavMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.NoButton
+                        }
                     }
                 }
 
@@ -106,11 +122,12 @@ ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: "#0B0F1A"
+            radius: 0
+            color: "#EC100D1A"
 
             StackLayout {
                 anchors.fill: parent
-                anchors.margins: 36
+                anchors.margins: 28
                 currentIndex: settingsWindow.currentPage
 
                 // GENERAL PAGE
@@ -610,23 +627,49 @@ ApplicationWindow {
                     model: 3
 
                     delegate: Item {
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 12
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 18
+                            color: "#E8191428"
+                            border.width: 1
+                            border.color: "#4C5E3C72"
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "Celestial " + ["Appearance", "Display", "Sound"][index]
-                                color: "#F1ECFF"
-                                font.pixelSize: 28
-                                font.bold: true
-                            }
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: 12
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "Native system controls will be connected in this preference page."
-                                color: "#AAA5BD"
-                                font.pixelSize: 12
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: "Celestial " + ["Appearance", "Display", "Sound"][index]
+                                    color: "#F1ECFF"
+                                    font.pixelSize: 28
+                                    font.bold: true
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: "Native system controls will be connected in this preference page."
+                                    color: "#AAA5BD"
+                                    font.pixelSize: 12
+                                }
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredHeight: 28
+                                    Layout.preferredWidth: unfinishedLabel.width + 24
+                                    radius: 14
+                                    color: "#55344F"
+                                    border.width: 1
+                                    border.color: "#A26685"
+
+                                    Text {
+                                        id: unfinishedLabel
+                                        anchors.centerIn: parent
+                                        text: "Unfinished placeholder"
+                                        color: "#F3DDED"
+                                        font.pixelSize: 10
+                                    }
+                                }
                             }
                         }
                     }
@@ -945,7 +988,7 @@ ApplicationWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 220
+                        Layout.preferredHeight: 300
                         radius: 16
                         color: "#452F555E"
                         border.width: 1
@@ -956,6 +999,14 @@ ApplicationWindow {
                             anchors.margins: 18
                             spacing: 10
 
+                            Image {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 150
+                                Layout.preferredHeight: 100
+                                source: "qrc:/qt/qml/Celestial/assets/celestial-galaxy-emblem.png"
+                                fillMode: Image.PreserveAspectFit
+                                sourceSize: Qt.size(300, 200)
+                            }
                             Text {
                                 text: "Celestial OS 1.0"
                                 color: "#F1ECFF"

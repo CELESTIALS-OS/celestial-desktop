@@ -85,6 +85,8 @@ Window {
             tabs = [{ id: nextTabId++, title: "Celestial Home", url: "about:blank" }]
             activeTab = 0
         } else {
+            if (index < activeTab)
+                activeTab--
             tabs.splice(index, 1)
             tabs = tabs.slice()
             activeTab = Math.max(0, Math.min(activeTab, tabs.length - 1))

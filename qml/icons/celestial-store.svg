@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Store</title><desc id="desc">A shopping bag with a star accent.</desc>
+<path d="M12 22h40l-3 32H15Z" fill="#30263D" stroke="#CDBDFF" stroke-width="3" stroke-linejoin="round"/>
+<path d="M23 24v-5a9 9 0 0 1 18 0v5" fill="none" stroke="#93E7C4" stroke-width="3" stroke-linecap="round"/>
+<path d="m32 31 2.2 5.1 5.5.5-4.2 3.5 1.3 5.3-4.8-2.8-4.8 2.8 1.3-5.3-4.2-3.5 5.5-.5Z" fill="#CDBDFF"/>
+</svg>

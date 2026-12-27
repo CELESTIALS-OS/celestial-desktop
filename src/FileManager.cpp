@@ -168,7 +168,7 @@ bool FileManager::openPath(const QString &path)
 
     if (suffix == "deb") {
         emit debianPackageSelected(path);
-        emit operationFinished("Opening package in Celestial App Store");
+        emit operationFinished("Opening package in Celestial Package Installer");
         return true;
     }
 

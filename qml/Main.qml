@@ -10,19 +10,20 @@ ApplicationWindow {
     property string selectedWifiSSID: ""
     property bool wifiMenuOpen: false
     property bool bluetoothMenuOpen: false
+    property bool calendarOpen: false
+    property bool notificationOpen: false
     property bool allAppsOpen: false
     property string allAppsSearch: ""
     property string allAppsCategory: "All"
 
     function allAppsModel() {
         var apps = [
-            { name: "Files", icon: "▣", subtitle: "File Manager", category: "System" },
-            { name: "Browser", icon: "◉", subtitle: "Web Browser", category: "Internet" },
-            { name: "Firefox", icon: "◆", subtitle: "Firefox", category: "Internet" },
-            { name: "Terminal", icon: ">_", subtitle: "Konsole", category: "System" },
-            { name: "Settings", icon: "⚙", subtitle: "Settings", category: "System" },
-            { name: "Activity Monitor", icon: "▥", subtitle: "Task Manager", category: "System" },
-            { name: "App Store", icon: "⇩", subtitle: "Raye Store", category: "System" }
+            { name: "Files", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-files.svg", subtitle: "File Manager", category: "System" },
+            { name: "Firefox", icon: "firefox", subtitle: "Firefox Browser", category: "Internet" },
+            { name: "Terminal", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-terminal.svg", subtitle: "Konsole", category: "System" },
+            { name: "Settings", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-settings.svg", subtitle: "Settings", category: "System" },
+            { name: "Activity Monitor", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-monitor.svg", subtitle: "Task Manager", category: "System" },
+            { name: "Raye Store", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-store.svg", subtitle: "Native system store", category: "System" }
         ]
         var query = allAppsSearch.trim().toLowerCase()
         var filtered = []
@@ -44,11 +45,11 @@ ApplicationWindow {
     }
 
     function launchFromMenu(appName) {
-        if (appName === "App Store") {
+        if (appName === "Raye Store") {
             if (appLauncher.launchRayeStore())
-                window.selectedApp = "App Store"
+                window.selectedApp = "Raye Store"
             else
-                window.selectedApp = "App Store failed to launch"
+                window.selectedApp = "Raye Store failed to launch"
             return
         }
         if (appName === "Files") {
@@ -75,6 +76,12 @@ ApplicationWindow {
         onTriggered: window.currentTime = new Date()
     }
 
+    Shortcut {
+        sequence: "Meta+L"
+        context: Qt.WindowShortcut
+        onActivated: appLauncher.lockScreen()
+    }
+
     visible: true
     width: 1200
     height: 750
@@ -82,7 +89,15 @@ ApplicationWindow {
     minimumHeight: 600
 
     title: "Celestial Desktop"
-    color: "#0B0F1A"
+    color: "#090710"
+
+    Keys.onEscapePressed: {
+        wifiMenuOpen = false
+        bluetoothMenuOpen = false
+        calendarOpen = false
+        notificationOpen = false
+        allAppsOpen = false
+    }
 
     Image {
     anchors.fill: parent
@@ -92,26 +107,21 @@ ApplicationWindow {
 
 Rectangle {
     anchors.fill: parent
-    color: "#0B0F1A"
-    opacity: 0.35
+    color: "#090710"
+    opacity: 0.18
 }
 
     Rectangle {
         id: topPanel
-        width: parent.width
-        height: 44
+        width: parent.width - 16
+        height: 56
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        color: "#A8181A2C"
+        anchors.topMargin: 8
+        radius: 16
+        color: "#D0181A2C"
         border.width: 1
-        border.color: "#45BDAAFF"
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 1
-            color: "#704F3A78"
-        }
+        border.color: "#66BDAAFF"
 
         RowLayout {
             anchors.fill: parent
@@ -119,12 +129,12 @@ Rectangle {
             anchors.rightMargin: 18
             spacing: 12
 
-            Text {
-                text: "✦ CELESTIAL"
-                color: "#F1ECFF"
-                font.bold: true
-                font.pixelSize: 15
-                font.letterSpacing: 1.2
+            Image {
+                source: "qrc:/qt/qml/Celestial/assets/celestial-galaxy-emblem.png"
+                Layout.preferredWidth: 72
+                Layout.preferredHeight: 48
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(144, 96)
             }
 
             Button {
@@ -194,11 +204,9 @@ Rectangle {
                         }
                     }
                     MenuItem {
-                        text: "App Store"
+                        text: "Raye Store"
                         onTriggered: {
-                            appStoreWindow.show()
-                            appStoreWindow.raise()
-                    appStoreWindow.requestActivate()
+                            appLauncher.launchRayeStore()
                         }
                     }
                     MenuItem {
@@ -212,10 +220,13 @@ Rectangle {
 
             Button {
                 id: wifiButton
-                text: wifiManager.wifiEnabled ? "◉  Wi-Fi" : "◌  Wi-Fi Off"
+                text: wifiManager.wifiEnabled
+                      ? "Wi-Fi" : "Wi-Fi Off"
                 Layout.preferredHeight: 30
                 onClicked: {
                     bluetoothMenuOpen = false
+                    calendarOpen = false
+                    notificationOpen = false
                     wifiMenuOpen = !wifiMenuOpen
                 }
 
@@ -226,21 +237,39 @@ Rectangle {
                     border.color: wifiButton.hovered ? "#70C8B5FF" : "#3D9A82C2"
                     Behavior on color { ColorAnimation { duration: 160 } }
                 }
-                contentItem: Text {
-                    text: wifiButton.text
-                    color: wifiManager.wifiEnabled ? "#BFEFD8" : "#C8C5D8"
-                    font.pixelSize: 12
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
+                contentItem: RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 8
+                    spacing: 5
+                    Image {
+                        source: "qrc:/qt/qml/Celestial/qml/icons/celestial-wifi.svg"
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        fillMode: Image.PreserveAspectFit
+                    }
+                    Text {
+                        text: wifiButton.text
+                        color: wifiManager.wifiEnabled ? "#BFEFD8" : "#C8C5D8"
+                        font.pixelSize: 12
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
             }
 
             Button {
                 id: bluetoothButton
-                text: bluetoothManager.bluetoothEnabled ? "ᛒ  Bluetooth" : "ᛒ  Off"
+                text: !bluetoothManager.adapterAvailable
+                      ? "Unavailable"
+                      : bluetoothManager.discovering
+                        ? "Scanning"
+                        : bluetoothManager.bluetoothEnabled
+                        ? "Bluetooth" : "Off"
                 Layout.preferredHeight: 30
                 onClicked: {
                     wifiMenuOpen = false
+                    calendarOpen = false
+                    notificationOpen = false
                     bluetoothMenuOpen = !bluetoothMenuOpen
                 }
 
@@ -251,12 +280,23 @@ Rectangle {
                     border.color: bluetoothButton.hovered ? "#70C8B5FF" : "#3D9A82C2"
                     Behavior on color { ColorAnimation { duration: 160 } }
                 }
-                contentItem: Text {
-                    text: bluetoothButton.text
-                    color: bluetoothManager.bluetoothEnabled ? "#C7B4FF" : "#C8C5D8"
-                    font.pixelSize: 12
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
+                contentItem: RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 8
+                    spacing: 5
+                    Image {
+                        source: "qrc:/qt/qml/Celestial/qml/icons/celestial-bluetooth.svg"
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        fillMode: Image.PreserveAspectFit
+                    }
+                    Text {
+                        text: bluetoothButton.text
+                        color: bluetoothManager.bluetoothEnabled ? "#C7B4FF" : "#C8C5D8"
+                        font.pixelSize: 12
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
             }
 
@@ -266,10 +306,79 @@ Rectangle {
                 color: "#4C8E7DA8"
             }
 
-            Text {
+            Button {
+                id: notificationButton
+                Layout.preferredWidth: 34
+                Layout.preferredHeight: 30
+                onClicked: {
+                    wifiMenuOpen = false
+                    bluetoothMenuOpen = false
+                    calendarOpen = false
+                    notificationOpen = !notificationOpen
+                }
+                background: Rectangle {
+                    radius: 9
+                    color: notificationButton.hovered
+                           ? "#554064A1" : "transparent"
+                    border.width: 1
+                    border.color: "#3D9A82C2"
+                }
+                contentItem: Image {
+                    anchors.fill: parent
+                    anchors.margins: 7
+                    source: "qrc:/qt/qml/Celestial/qml/icons/celestial-notifications.svg"
+                    fillMode: Image.PreserveAspectFit
+                    sourceSize: Qt.size(20, 20)
+                    opacity: notificationManager.unreadCount > 0
+                             ? 1 : 0.72
+                }
+            }
+
+            Button {
+                id: clockButton
                 text: Qt.formatDateTime(window.currentTime, "ddd, h:mm ap")
-                color: "#F1ECFF"
-                font.pixelSize: 13
+                Layout.preferredWidth: 124
+                Layout.preferredHeight: 40
+                onClicked: {
+                    wifiMenuOpen = false
+                    bluetoothMenuOpen = false
+                    notificationOpen = false
+                    calendarOpen = !calendarOpen
+                }
+                background: Rectangle {
+                    radius: 12
+                    color: clockButton.hovered
+                           ? "#554064A1" : "#1C30263D"
+                    border.width: 1
+                    border.color: clockButton.hovered
+                                  ? "#85CDB8F0" : "#3D9A82C2"
+                }
+                contentItem: RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    spacing: 7
+                    Image {
+                        source: "qrc:/qt/qml/Celestial/qml/icons/celestial-calendar.svg"
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                        fillMode: Image.PreserveAspectFit
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        Text {
+                            text: Qt.formatDateTime(window.currentTime, "ddd, MMM d")
+                            color: "#AAA5BD"
+                            font.pixelSize: 9
+                        }
+                        Text {
+                            text: Qt.formatDateTime(window.currentTime, "h:mm ap")
+                            color: "#F1ECFF"
+                            font.pixelSize: 13
+                            font.bold: true
+                        }
+                    }
+                }
             }
         }
     }
@@ -277,13 +386,13 @@ Rectangle {
 
     Rectangle {
         id: dockGlow
-        width: Math.min(656, parent.width - 40)
+        width: Math.min(656, parent.width - 24)
         height: dock.height + 20
         radius: dock.radius + 10
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 8
-        color: "#225B3A83"
+        anchors.bottomMargin: 6
+        color: "#185A3A83"
 
         Rectangle {
             id: dock
@@ -298,7 +407,7 @@ Rectangle {
             anchors.centerIn: parent
             color: "#D52A1C3C"
             border.width: 1
-            border.color: "#77C4A7E8"
+            border.color: "#88C4A7E8"
 
             Rectangle {
                 anchors.left: parent.left
@@ -316,11 +425,11 @@ Rectangle {
 
                 Repeater {
                     model: [
-                        { name: "Home", symbol: "⌂", accent: "#CDB8FF" },
-                        { name: "Files", symbol: "▣", accent: "#86DABB" },
-                        { name: "Browser", symbol: "◉", accent: "#BCA6FF" },
-                        { name: "Settings", symbol: "⚙", accent: "#A7D8C5" },
-                        { name: "Terminal", symbol: ">_", accent: "#D5C5FF" }
+                        { name: "Home", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-home.svg", accent: "#CDB8FF" },
+                        { name: "Files", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-files.svg", accent: "#86DABB" },
+                        { name: "Firefox", icon: "firefox", accent: "#BCA6FF" },
+                        { name: "Settings", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-settings.svg", accent: "#A7D8C5" },
+                        { name: "Terminal", icon: "qrc:/qt/qml/Celestial/qml/icons/celestial-terminal.svg", accent: "#D5C5FF" }
                     ]
 
                     delegate: Rectangle {
@@ -342,12 +451,14 @@ Rectangle {
                         Behavior on color { ColorAnimation { duration: 170 } }
                         Behavior on border.color { ColorAnimation { duration: 170 } }
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData.symbol
-                            color: modelData.accent
-                            font.pixelSize: modelData.name === "Terminal" ? 17 : 23
-                            font.bold: true
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            source: modelData.icon.startsWith("firefox")
+                                    ? "image://icons/firefox"
+                                    : modelData.icon
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(40, 40)
                         }
 
                         Rectangle {
@@ -373,7 +484,7 @@ Rectangle {
                                     settingsWindow.requestActivate()
                                 } else if (modelData.name === "Files"
                                            || modelData.name === "Terminal"
-                                           || modelData.name === "Browser") {
+                                           || modelData.name === "Firefox") {
                                     window.launchFromMenu(modelData.name)
                                 } else {
                                     window.selectedApp = modelData.name
@@ -438,14 +549,14 @@ Rectangle {
         id: allAppsLauncher
         visible: allAppsOpen
         width: Math.min(620, parent.width - 40)
-        height: Math.min(430, parent.height - 170)
+        height: Math.min(430, parent.height - 150)
         radius: 22
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 110
-        color: "#E51D1931"
+        color: "#F01D1931"
         border.width: 1
-        border.color: "#83BDAAFF"
+        border.color: "#98BDAAFF"
         z: 120
         opacity: allAppsOpen ? 1 : 0
         scale: allAppsOpen ? 1 : 0.94
@@ -565,12 +676,15 @@ Rectangle {
                         anchors.centerIn: parent
                         spacing: 5
 
-                        Text {
+                        Image {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: modelData.icon
-                            color: modelData.name === "Firefox" ? "#A7DFC7" : "#CDB8FF"
-                            font.pixelSize: 20
-                            font.bold: true
+                            width: 38
+                            height: 38
+                            source: modelData.icon.startsWith("qrc:")
+                                    ? modelData.icon
+                                    : "image://icons/" + modelData.icon
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(38, 38)
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -595,8 +709,8 @@ Rectangle {
                                 activityMonitorWindow.show()
                                 activityMonitorWindow.raise()
                                 activityMonitorWindow.requestActivate()
-                            } else if (modelData.name === "App Store") {
-                                appLauncher.launchRayeStore()
+                            } else if (modelData.name === "Raye Store") {
+                                window.launchFromMenu(modelData.name)
                             } else {
                                 window.launchFromMenu(modelData.name)
                             }
@@ -657,9 +771,57 @@ Rectangle {
         transientParent: window
     }
 
+    SystemWiFiPopover {
+        open: window.wifiMenuOpen
+        anchors.top: parent.top
+        anchors.topMargin: 64
+        anchors.right: parent.right
+        anchors.rightMargin: 150
+        onClosed: window.wifiMenuOpen = false
+    }
+
+    SystemBluetoothPopover {
+        open: window.bluetoothMenuOpen
+        anchors.top: parent.top
+        anchors.topMargin: 64
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        onClosed: window.bluetoothMenuOpen = false
+    }
+
+    CalendarPopover {
+        open: window.calendarOpen
+        anchors.top: parent.top
+        anchors.topMargin: 64
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        onClosed: window.calendarOpen = false
+    }
+
+    Connections {
+        target: notificationManager
+        function onActionRequested(actionId) {
+            if (actionId === "open_calendar") {
+                window.notificationOpen = false
+                window.calendarOpen = true
+            } else if (actionId === "open_notifications") {
+                window.notificationOpen = true
+            }
+        }
+    }
+
+    NotificationCenter {
+        open: window.notificationOpen
+        anchors.top: parent.top
+        anchors.topMargin: 64
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        onClosed: window.notificationOpen = false
+    }
+
     // TOP PANEL WI-FI MENU
     Rectangle {
-        visible: window.wifiMenuOpen
+        visible: false
         width: 300
         height: 340
         anchors.top: parent.top
@@ -766,7 +928,7 @@ Rectangle {
 
     // TOP PANEL BLUETOOTH MENU
     Rectangle {
-        visible: window.bluetoothMenuOpen
+        visible: false
         width: 350
         height: 430
         anchors.top: parent.top

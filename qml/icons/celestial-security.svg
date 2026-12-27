@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Security</title><desc id="desc">A protective shield with a check mark.</desc>
+<path d="M32 7 52 15v14c0 13-8.5 22-20 28C20.5 51 12 42 12 29V15Z" fill="#30263D" stroke="#CDBDFF" stroke-width="3" stroke-linejoin="round"/>
+<path d="m22 32 7 7 14-16" fill="none" stroke="#93E7C4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
