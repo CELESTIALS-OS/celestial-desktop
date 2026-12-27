@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Activity Monitor</title><desc id="desc">A display with a live performance graph.</desc>
+<rect x="7" y="9" width="50" height="38" rx="6" fill="#21152F" stroke="#CDBDFF" stroke-width="3"/>
+<path d="M25 47v7m14-7v7M20 55h24" stroke="#CDBDFF" stroke-width="3" stroke-linecap="round"/>
+<path d="M14 35h8l5-12 8 18 6-11h9" fill="none" stroke="#93E7C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

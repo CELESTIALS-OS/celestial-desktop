@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Files</title><desc id="desc">A layered folder icon with a lavender document.</desc>
+<path d="M7 19a5 5 0 0 1 5-5h13l6 7h21a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5Z" fill="#30263D" stroke="#CDBDFF" stroke-width="3" stroke-linejoin="round"/>
+<path d="M15 27h34l-4 22H19Z" fill="#21152F" stroke="#CDBDFF" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M25 34h14M24 40h12" stroke="#93E7C4" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

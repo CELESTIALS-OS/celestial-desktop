@@ -4,6 +4,9 @@
 #include <QProcess>
 #include <QHash>
 #include <QDir>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QDebug>
 AppLauncher::AppLauncher(QObject *parent)
     : QObject(parent)
 {
@@ -36,4 +39,54 @@ bool AppLauncher::launch(const QString &appName)
     }
 
     return QProcess::startDetached(it.value(), {});
+}
+
+bool AppLauncher::lockScreen()
+{
+    QDBusInterface screenSaver(
+        "org.freedesktop.ScreenSaver",
+        "/ScreenSaver",
+        "org.freedesktop.ScreenSaver",
+        QDBusConnection::sessionBus()
+    );
+
+    if (screenSaver.isValid()) {
+        QDBusReply<void> reply = screenSaver.call("Lock");
+
+        if (reply.isValid())
+            return true;
+    }
+
+    return QProcess::startDetached("xdg-screensaver", { "lock" });
+}
+
+bool AppLauncher::launchRayeStore()
+{
+    qInfo() << "[Celestial] Launching Raye Store: /usr/bin/raye-store";
+
+    const bool launched = QProcess::startDetached(
+        "/usr/bin/raye-store",
+        {}
+    );
+
+    if (!launched)
+        qWarning() << "[Celestial] Failed to launch Raye Store";
+
+    return launched;
+}
+
+bool AppLauncher::launchRayeStoreAppstream()
+{
+    qInfo() << "[Celestial] Launching Raye Store with AppStream URI:"
+            << "appstream://org.raye.store";
+
+    const bool launched = QProcess::startDetached(
+        "/usr/bin/raye-store",
+        { "appstream://org.raye.store" }
+    );
+
+    if (!launched)
+        qWarning() << "[Celestial] Failed to launch Raye Store AppStream URI";
+
+    return launched;
 }

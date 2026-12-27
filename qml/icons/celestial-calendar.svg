@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">Celestial Calendar</title><desc id="desc">A calendar page with a highlighted event date.</desc>
+<rect x="9" y="13" width="46" height="43" rx="7" fill="#21152F" stroke="#CDBDFF" stroke-width="3"/>
+<path d="M9 25h46M21 8v10M43 8v10" stroke="#CDBDFF" stroke-width="3" stroke-linecap="round"/>
+<path d="M19 33h5m8 0h5m8 0h1M19 42h5m8 0h5m8 0h1" stroke="#AAA5BD" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="29" y="37" width="10" height="10" rx="3" fill="#93E7C4"/>
+</svg>

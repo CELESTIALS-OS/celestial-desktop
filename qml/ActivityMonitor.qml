@@ -99,7 +99,7 @@ ApplicationWindow {
                 }
 
                 Text {
-                    text: "Activity Monitor"
+                    text: "Task Manager"
                     color: "#F0EDFA"
                     font.pixelSize: 25
                     font.bold: true
